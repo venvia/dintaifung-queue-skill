@@ -1,11 +1,14 @@
 import { chromium, type Frame, type Page } from "playwright";
-import { TARGET_URL, USER_AGENT } from "./constants.js";
+import { API_PATH, TARGET_URL, USER_AGENT } from "./constants.js";
+import { normalizeApiResponse } from "./parser.js";
 import type { BranchMapping, QueueNumbers } from "../types/index.js";
 
 /** 啟動 Chromium、執行 callback 後自動關閉瀏覽器 */
 export async function withBrowser<T>(callback: (page: Page) => Promise<T>): Promise<T> {
   const browser = await chromium.launch({
     headless: true,
+    // 可指定既有的 Chromium（例如 Playwright 瀏覽器版本與套件不符時）
+    executablePath: process.env.DINTAIFUNG_CHROMIUM_PATH || undefined,
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
 
@@ -54,68 +57,47 @@ export function extractBranchMapping(frame: Frame): Promise<BranchMapping> {
   });
 }
 
-/** 切換門市並解析叫號資料 */
+/** 從門市選單找出目標門市的 storeId（option value） */
+export async function findStoreIdInFrame(frame: Frame, branchName: string): Promise<string> {
+  const storeId = await frame.evaluate((target): string | null => {
+    const select = document.querySelector<HTMLSelectElement>("select");
+    if (!select) return null;
+    for (const option of Array.from(select.options)) {
+      if (option.text.includes(target) && option.value.trim()) return option.value.trim();
+    }
+    return null;
+  }, branchName);
+
+  if (!storeId) throw new Error(`找不到門市：${branchName}`);
+  return storeId;
+}
+
+/**
+ * 在頁面內用 JS 呼叫官網自己使用的叫號端點
+ *
+ * 與官網切換門市時送出的請求相同（POST /Queue/Home/WebApiTest，欄位 storeid），
+ * 直接拿 JSON，不必等 DOM 更新，也不會讀到預設門市的舊資料。
+ */
+export async function fetchQueueInPage(frame: Frame, storeId: string): Promise<unknown> {
+  return frame.evaluate(
+    async ({ path, id }) => {
+      const form = new FormData();
+      form.append("storeid", id);
+      const res = await fetch(path, { method: "POST", body: form, credentials: "same-origin" });
+      if (!res.ok) throw new Error(`WebApiTest HTTP ${res.status}`);
+      return res.json();
+    },
+    { path: API_PATH, id: storeId },
+  );
+}
+
+/** 查詢指定門市叫號（在頁面內以 JS 取得 JSON 後標準化） */
 export async function extractQueueData(
   frame: Frame,
   branchName: string,
-  page: Page,
 ): Promise<{ waitTime: string; numbers: QueueNumbers }> {
-  // 找出目標門市的 index
-  const branchValue = await frame.evaluate(
-    (target): { value: string; index: number } | null => {
-      const select = document.querySelector<HTMLSelectElement>("select");
-      if (!select) return null;
-      for (let i = 0; i < select.options.length; i++) {
-        if (select.options[i].text.includes(target)) {
-          return { value: select.options[i].value, index: i };
-        }
-      }
-      return null;
-    },
-    branchName,
-  );
-
-  if (!branchValue) throw new Error(`找不到門市：${branchName}`);
-
-  await frame.selectOption("select", { index: branchValue.index });
-  await frame.evaluate(() => {
-    document
-      .querySelector<HTMLSelectElement>("select")
-      ?.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-
-  // 等待頁面 AJAX 更新 — 用 selector 取代固定延遲
-  await frame.waitForSelector("#dingBlock, #waitTime", { state: "visible", timeout: 10000 });
-
-  // 序列化 DOM 資料回傳
-  const rawData = await frame.evaluate(
-    (): { waitTime: string; groups: { text: string }[]; takeoutText: string } => {
-      const waitTimeEl = document.getElementById("waitTime");
-      const waitTime = waitTimeEl?.innerText.trim() ?? "";
-
-      const groups: { text: string }[] = [];
-      const dingBlock = document.getElementById("dingBlock");
-      if (dingBlock) {
-        dingBlock.querySelectorAll<HTMLElement>(".col-3").forEach((g) => {
-          groups.push({ text: g.innerText.trim() });
-        });
-      }
-
-      let takeoutText = "";
-      const takeoutBlock = document.getElementById("takeoutQueue");
-      if (takeoutBlock) {
-        const spans = takeoutBlock.querySelectorAll<HTMLSpanElement>("span");
-        if (spans.length > 0) takeoutText = spans[0].innerText.trim();
-      }
-
-      return { waitTime, groups, takeoutText };
-    },
-  );
-
-  const { parseQueueNumbersFromGroups, parseTakeoutNumber } = await import("./parser.js");
-  const numbers = parseQueueNumbersFromGroups(rawData.groups);
-  const takeout = parseTakeoutNumber(rawData.takeoutText);
-  if (takeout) numbers["外帶"] = takeout;
-
-  return { waitTime: rawData.waitTime || "未知", numbers };
+  const storeId = await findStoreIdInFrame(frame, branchName);
+  const payload = await fetchQueueInPage(frame, storeId);
+  const { waitTime, numbers } = normalizeApiResponse(payload, branchName);
+  return { waitTime, numbers };
 }

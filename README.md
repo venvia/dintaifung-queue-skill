@@ -11,7 +11,7 @@ Automated queue number and waiting time scraper for [Dintaifung (鼎泰豐)](htt
 ## Features
 
 - **Real-time queue lookup** — Scrapes dine-in and takeout numbers for each branch
-- **Hybrid query** — API-first with automatic Playwright DOM fallback
+- **In-page JS query** — Opens the site once and calls its own queue endpoint from page JS, with a direct API call as fallback
 - **Queue monitoring** — Smart polling that adjusts frequency based on proximity
 - **JSON output** — Machine-readable for automation pipelines
 - **Full TypeScript** — Strict mode, complete type safety
@@ -21,6 +21,12 @@ Automated queue number and waiting time scraper for [Dintaifung (鼎泰豐)](htt
 ```bash
 pnpm install
 npx playwright install chromium
+```
+
+If Playwright's bundled browser doesn't match your installed version, point the skill at an existing Chromium:
+
+```bash
+export DINTAIFUNG_CHROMIUM_PATH=/path/to/chromium
 ```
 
 ## Quick Start

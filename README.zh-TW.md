@@ -10,7 +10,7 @@
 ## 功能特色
 
 - **即時叫號查詢** — 自動抓取各門市的內用與外帶號碼
-- **Hybrid 查詢** — 優先走 API，失敗時自動 fallback 到 Playwright DOM 解析
+- **頁面內 JS 查詢** — 只開一次官網，在頁面內用 JS 呼叫官網自己的叫號端點；失敗時改用直接呼叫 API
 - **叫號監控** — 智能輪詢，自動調整查詢頻率
 - **JSON 輸出** — 方便後續自動化處理
 - **完整 TypeScript** — strict mode，完整類型安全
@@ -20,6 +20,12 @@
 ```bash
 pnpm install
 npx playwright install chromium
+```
+
+若 Playwright 內建瀏覽器版本與套件不符，可指定既有的 Chromium：
+
+```bash
+export DINTAIFUNG_CHROMIUM_PATH=/path/to/chromium
 ```
 
 ## 快速開始

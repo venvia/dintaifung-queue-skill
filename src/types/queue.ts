@@ -2,7 +2,7 @@
  * 叫號資料來源型別
  *
  * - "api"：從官方 API 端點直接取得叫號資料
- * - "playwright"：透過 Playwright 模擬瀏覽器抓取網頁上的叫號資訊
+ * - "playwright"：透過 Playwright 開啟官網，在頁面內以 JS 呼叫叫號端點
  */
 export type QueueSource = "api" | "playwright";
 

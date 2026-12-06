@@ -15,6 +15,9 @@ license: MIT
 ```bash
 pnpm install
 npx playwright install chromium
+
+# 選用：Playwright 瀏覽器版本不符時，指定既有的 Chromium
+export DINTAIFUNG_CHROMIUM_PATH=/path/to/chromium
 ```
 
 ## 快速開始

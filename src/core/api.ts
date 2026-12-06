@@ -7,7 +7,7 @@ export function buildMultipartBody(storeId: string): { boundary: string; body: s
   const boundary = `----WebKitFormBoundary${Math.random().toString(36).slice(2, 14)}`;
   const body = [
     `--${boundary}`,
-    'Content-Disposition: form-data; name="storeId"',
+    'Content-Disposition: form-data; name="storeid"',
     "",
     storeId,
     `--${boundary}--`,

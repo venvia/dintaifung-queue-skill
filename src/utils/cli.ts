@@ -13,7 +13,7 @@ export function printResult(result: QueueResult, isJson: boolean): void {
   }
 
   console.log("\n✅ 抓取完成！");
-  console.log(`   來源：${result.source === "api" ? "API" : "Playwright fallback"}`);
+  console.log(`   來源：${result.source === "api" ? "直接呼叫 API" : "瀏覽器頁面內 JS"}`);
   console.log("\n📊 叫號狀態：");
   console.log(`  門市：${result.branch}`);
   console.log(`  時間：${new Date(result.timestamp).toLocaleString("zh-TW")}`);

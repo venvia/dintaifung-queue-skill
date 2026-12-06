@@ -10,9 +10,9 @@ export const TARGET_URL = "https://www.dintaifung.tw/Queue/?type=3";
 /**
  * 叫號 API 伺服器主機位址
  *
- * 鼎泰豐內部叫號 API 的 IP 位址。
+ * 預設使用官網主機名稱（TLS 憑證與 SNI 才會相符），可用環境變數覆寫。
  */
-export const API_HOST = process.env.DINTAIFUNG_API_HOST ?? "60.251.113.234";
+export const API_HOST = process.env.DINTAIFUNG_API_HOST ?? "www.dintaifung.tw";
 
 /**
  * 叫號 API 端點路徑

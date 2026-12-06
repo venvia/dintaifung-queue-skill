@@ -4,7 +4,7 @@ import { buildMultipartBody } from "../../src/core/api.js";
 describe("buildMultipartBody", () => {
   it("contains the correct storeId field", () => {
     const { body } = buildMultipartBody("0015");
-    expect(body).toContain('name="storeId"');
+    expect(body).toContain('name="storeid"');
     expect(body).toContain("0015");
   });
 

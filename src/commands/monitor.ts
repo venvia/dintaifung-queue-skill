@@ -25,7 +25,7 @@ async function queryBranch(
 ): Promise<{ waitTime: string; numbers: Record<string, string> }> {
   return withBrowser(async (page) => {
     const frame = await resolveQueueFrame(page);
-    return extractQueueData(frame, branch, page);
+    return extractQueueData(frame, branch);
   });
 }
 

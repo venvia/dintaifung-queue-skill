@@ -122,9 +122,10 @@ export function normalizeApiResponse(payload: unknown, branchName: string): Queu
     const keySnake = `num_${i + 1}`;
     const rawValue = data[keyCamel] ?? data[keySnake];
 
-    if (rawValue !== undefined && rawValue !== null && rawValue !== "-") {
+    if (rawValue !== undefined && rawValue !== null) {
       const strValue = String(rawValue).trim();
-      if (strValue !== "" && strValue !== "-") {
+      // 官網以 "-" 或 "-1" 表示該人數類別目前無叫號
+      if (strValue !== "" && strValue !== "-" && strValue !== "-1") {
         numbers[PERSON_LABELS[i]] = strValue;
       }
     }

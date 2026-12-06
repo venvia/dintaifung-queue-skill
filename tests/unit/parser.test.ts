@@ -91,6 +91,15 @@ describe("normalizeApiResponse", () => {
     expect(result.numbers["3~4人"]).toBe("2000");
   });
 
+  it("excludes -1 values (category not serving)", () => {
+    const payload = [{ store_id: "0001", wait_time: "無提供內用", num_1: "1000", num_4: "-1", togo_numbers: "0383,0377" }];
+    const result = normalizeApiResponse(payload, "信義店");
+    expect(result.numbers["1~2人"]).toBe("1000");
+    expect(result.numbers["7人以上"]).toBeUndefined();
+    expect(result.numbers["外帶"]).toBe("0383,0377");
+    expect(result.waitTime).toBe("無提供內用");
+  });
+
   it("returns default for null payload", () => {
     const result = normalizeApiResponse(null, "新生店");
     expect(result.branch).toBe("新生店");
